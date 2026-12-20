@@ -269,54 +269,40 @@
      &          AMATRX_h(NDOFEL,NDOFEL), del_AMATRX(NDOFEL,NDOFEL) )
 
       !! perturb the degrees of freedom and calculate the tangent matrix
-      delta_h   = sqrt(epsilon(one))
+      delta_h = epsilon(one)**(one/3.0_wp)
 
-      do i = 1, ndofel
-        do j = 1, ndofel
+      do j = 1, ndofel
+        tempU = delta_h*max(abs(Uall(j)),one)
 
-          ! perturb in +ve direction
-          RHS_1     = zero
-          AMATRX_1  = zero
-          SVARS     = zero
-          Uall_1    = Uall
+        ! perturb in +ve direction
+        RHS_1     = zero
+        AMATRX_1  = zero
+        SVARS     = zero
+        Uall_1    = Uall
+        Uall_1(j) = Uall_1(j) + tempU
 
-          if (Uall_1(j) .lt. delta_h) then
-            tempU = delta_h
-          else
-            tempU = Uall_1(j)*1.0e-6_wp
-          end if
+        call UEL(RHS_1,AMATRX_1,SVARS,ENERGY,NDOFEL,NRHS,NSVARS,
+     &    PROPS,NPROPS,COORDS,MCRD,NNODE,Uall_1,DUall,Vel,Accn,JTYPE,
+     &    TIME,DTIME,KSTEP,KINC,JELEM,PARAMS,NDLOAD,JDLTYP,ADLMAG,
+     &    PREDEF,NPREDF,LFLAGS,MLVARX,DDLMAG,MDLOAD,PNEWDT,JPROPS,
+     &    NJPROPS,PERIOD)
 
-          Uall_1(j) = Uall_1(j) + tempU
+        ! perturb in -ve direction
+        RHS_2     = zero
+        AMATRX_2  = zero
+        SVARS     = zero
+        Uall_2    = Uall
+        Uall_2(j) = Uall_2(j) - tempU
 
-          call UEL(RHS_1,AMATRX_1,SVARS,ENERGY,NDOFEL,NRHS,NSVARS,
-     &      PROPS,NPROPS,COORDS,MCRD,NNODE,Uall_1,DUall,Vel,Accn,JTYPE,
-     &      TIME,DTIME,KSTEP,KINC,JELEM,PARAMS,NDLOAD,JDLTYP,ADLMAG,
-     &      PREDEF,NPREDF,LFLAGS,MLVARX,DDLMAG,MDLOAD,PNEWDT,JPROPS,
-     &      NJPROPS,PERIOD)
+        call UEL(RHS_2,AMATRX_2,SVARS,ENERGY,NDOFEL,NRHS,NSVARS,
+     &    PROPS,NPROPS,COORDS,MCRD,NNODE,Uall_2,DUall,Vel,Accn,JTYPE,
+     &    TIME,DTIME,KSTEP,KINC,JELEM,PARAMS,NDLOAD,JDLTYP,ADLMAG,
+     &    PREDEF,NPREDF,LFLAGS,MLVARX,DDLMAG,MDLOAD,PNEWDT,JPROPS,
+     &    NJPROPS,PERIOD)
 
-          ! perturb in -ve direction
-          RHS_2     = zero
-          AMATRX_2  = zero
-          SVARS     = zero
-          Uall_2    = Uall
+        AMATRX_h(:,j) = -(RHS_1(1:NDOFEL,1)
+     &                   - RHS_2(1:NDOFEL,1))/(2*tempU)
 
-          if (Uall_2(j) .lt. delta_h) then
-            tempU = delta_h
-          else
-            tempU = Uall_2(j)*1.0e-6_wp
-          end if
-
-          Uall_2(j) = Uall_2(j) - tempU
-
-          call UEL(RHS_2,AMATRX_2,SVARS,ENERGY,NDOFEL,NRHS,NSVARS,
-     &      PROPS,NPROPS,COORDS,MCRD,NNODE,Uall_2,DUall,Vel,Accn,JTYPE,
-     &      TIME,DTIME,KSTEP,KINC,JELEM,PARAMS,NDLOAD,JDLTYP,ADLMAG,
-     &      PREDEF,NPREDF,LFLAGS,MLVARX,DDLMAG,MDLOAD,PNEWDT,JPROPS,
-     &      NJPROPS,PERIOD)
-
-          AMATRX_h(i,j) = - (RHS_1(i,1) - RHS_2(i,1))/(2*tempU)
-
-        end do
       end do
 
       do i = 1, NDOFEL

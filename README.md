@@ -1,6 +1,8 @@
 # Abaqus-UEL-Polyelectrolyte_Gel
 
-Abaqus/Standard user element (UEL) subroutine for coupled electro-chemo-mechanics of polyelectrolyte hydrogels. The pre-print of the manuscript is available on arXiv and it is under consideration for peer-reviewed publications.
+This Abaqus/Standard user element (UEL) models the coupled deformation, solvent transport, and transport of multiple ionic species in polyelectrolyte hydrogels. It supports a hydrated reference state and enforces local electroneutrality.
+
+The manuscript has been accepted for publication in the *International Journal of Solids and Structures*. The latest preprint is available on [arXiv](https://arxiv.org/abs/2608.07638).
 
 [![arXiv](https://img.shields.io/badge/arXiv-2608.07638-b31b1b.svg)](https://doi.org/10.48550/arXiv.2608.07638)
 
@@ -10,7 +12,7 @@ Abaqus/Standard user element (UEL) subroutine for coupled electro-chemo-mechanic
 If you have `git` installed, you can clone the repository to your local machine using
 
 ```bash
-git clone https://github.com/bibekananda-datta/Abaqus-UEL-Polyelectrolyte_Gel.git
+git clone https://github.com/bibekanandadatta/Abaqus-UEL-Polyelectrolyte_Gel.git
 ```
 
 You can also fork the repository and sync your fork as updates are deployed. For testing and development, create a separate branch.
@@ -29,13 +31,11 @@ Alternatively, you can download the repository as a `.zip` file using the **Code
 
 To run user subroutines in Abaqus, you need to install Microsoft Visual Studio and Intel oneAPI and link them with Abaqus. Follow [this blog tutorial](https://www.bibekanandadatta.com/blog/2021/link-intel-and-vs-abaqus-2020/) if you have not done this before. Additionally, see [this blog post](https://www.bibekanandadatta.com/blog/2024/lapack-Intel-Fortran-Abaqus/) to learn how to link and use LAPACK from Intel oneMKL in Abaqus user subroutines.
 
-Make sure that the user subroutine and input file are in the appropriate working directory. Using the Abaqus command-line terminal, `cmd`, or PowerShell, you can execute the subroutine using
+From an example directory such as `test/sun_calibration_validation`, run the following command with your job and input file names.
 
 ```bash
-abaqus interactive double analysis ask_delete=off job=<your_job_name> input=<input_file_name.inp> user=../src/uel_pegel.for
+abaqus interactive double analysis ask_delete=off job=<your_job_name> input=<input_file_name.inp> user=../../src/uel_pegel.for
 ```
-
-Specify the variable names inside `< >` as needed. For additional information on executing user subroutines, consult the Abaqus user manual.
 
 > [!WARNING]
 > Starting in 2025, Intel discontinued the classic Fortran compiler (`ifort`), and newer Intel oneAPI releases contain the newer `ifx` compiler. This code has not yet been tested with newer versions of the Intel compiler. As of Abaqus 2025, official support for the `ifx` compiler is not available. However, the installation, configuration, and execution procedure is expected to remain similar.
@@ -94,39 +94,33 @@ This directory contains the Fortran source code for the user element implementat
 
 ### `test`
 
-This directory contains Abaqus input files (`.inp`) for several examples presented in the published article. The following three subdirectories contain the specific examples presented in the manuscript:
+The following directories contain representative Abaqus input files. Additional parameter studies can be set up by modifying the baseline inputs.
 
-- `sun_calibration_validation`
-- `bilayer_bending`
-- `confined_compression`
-
-Although parametric studies were performed for the paper, those input files are not included because they were generated from the provided baseline cases.
+- [verification](test/verification) compares free swelling and compression of a PE gel at very low ion and fixed charge concentrations with the neutral gel benchmark of [Chester et al. (2015)](https://doi.org/10.1016/j.ijsolstr.2014.08.015). Run `*_VERIFICATION.inp` with this repository's UEL. The neutral case (`*_VERIFICATION_Chester.inp`) requires Chester et al.'s separate `uel_ElasticGel.for` with `nInt=4` for axisymmetric elements.
+- [sun_calibration_validation](test/sun_calibration_validation) covers free swelling and cyclic swelling and deswelling.
+- [bilayer_bending](test/bilayer_bending) covers transient bending of a gel–elastomer bilayer.
+- [confined_compression](test/confined_compression) includes a three-ion example (Na⁺, Ca²⁺, Cl⁻) with 120 mM NaCl and 10 mM CaCl₂ at an ionic strength of 150 mM.
 
 ### `utils`
 
 This directory contains a PowerShell script to run Abaqus jobs from a PowerShell window and print the status file in a separate PowerShell window or tab. It also contains a simple Python script for adding dummy elements for visualization in a simple mesh.
 
-### `dev`
+### `dev` — Element tangent verification
 
-This directory contains the same source code as the `src` directory, along with the additional source file `test_uel_pegel.for` for numerical testing of the implementation.
+`test_pegel.for` checks a single case. The standalone `test_pegel_suite.for` compares the analytical element tangent with central differences of the residual for nine element formulations and five prescribed nodal states each (45 cases). It runs without Abaqus.
 
-Currently, numerical testing is available for axisymmetric and plane strain elements.
+From `dev` in an Intel oneAPI command prompt with MKL enabled, compile and run the suite.
 
-To compile the code using the Intel Fortran compiler, use
-
-```bash
-ifort /Qmkl -o pegel test_uel_pegel.for
+```powershell
+ifort /Qmkl /I..\src -o pegel_suite test_pegel_suite.for
+.\pegel_suite
 ```
 
-To run the code, use
-
-```bash
-.\pegel
-```
+Each run overwrites `pegel_suite_cases.csv` (individual cases), `pegel_suite_blocks.csv` (field blocks), and `pegel_suite_elements.csv` (maximum errors by element formulation).
 
 ### `docs`
 
-This directory contains the arXiv preprint of the article and supplementary material. The supplementary material provides a brief description of the different modules and detailed user guidelines on how to prepare the input file and use the code in Abaqus/Standard. For full Abaqus documentation, visit <https://help.3ds.com>. You may need to create an account to access the online documentation.
+See [Abaqus_docs.pdf](docs/Abaqus_docs.pdf) for the included Abaqus documentation. For full Abaqus documentation, visit <https://help.3ds.com>. You may need to create an account to access the online documentation.
 
 
 ## Citation

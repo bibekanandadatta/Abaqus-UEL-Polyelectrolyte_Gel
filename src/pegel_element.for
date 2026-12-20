@@ -292,6 +292,12 @@
         elem_diag = sqrt(((coords_t(1,1)-coords_t(1,3))**two) +
      &     ((coords_t(2,1)-coords_t(2,3))**two))
 
+      else if (jtype .eq. 1) then
+        ! TET4 has four nodes; use an existing vertex for its size.
+        elem_diag= sqrt(((coords_t(1,1)-coords_t(1,4))**two) +
+     &     ((coords_t(2,1)-coords_t(2,4))**two) +
+     &     ((coords_t(3,1)-coords_t(3,4))**two))
+
       else if (nDim .eq. 3) then
         elem_diag= sqrt(((coords_t(1,1)-coords_t(1,7))**two) +
      &     ((coords_t(2,1)-coords_t(2,7))**two) +

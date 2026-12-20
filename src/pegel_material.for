@@ -341,10 +341,11 @@
      &              sflag=intVarsFlag)
 
       if (.not. intVarsFlag) then
-        call msg%ferror(flag=error, src='neohookean_flory',
-     &      msg='Local iteration for internal variables failed.',
-     &      ivec=[jelem,intpt])
-        call xit
+        call msg%ferror(flag=warn, src='neohookean_flory',
+     &      msg='Local iteration failed; cutting back on time.',
+     &      ivec=[kstep,kinc,jelem,intpt], ra=time(1))
+        pnewdt = eighth
+        return
       end if
 
       ! retrieve all the solutions for further usage
